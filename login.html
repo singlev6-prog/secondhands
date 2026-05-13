@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Secondhands</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="main">
+    <div class="auth-wrap">
+      <h1 class="auth-title">Login</h1>
+      <p class="auth-subtitle">Welcome back to Secondhands.</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" class="form-input" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" class="form-input" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-block">Login</button>
+      </form>
+
+      <div class="auth-divider"><span>or</span></div>
+
+      <button class="btn btn-outline btn-block" id="googleBtn">Continue with Google</button>
+
+      <div class="auth-footer">
+        계정이 없으신가요? <a href="signup.html">Sign up</a>
+      </div>
+
+      <div style="text-align:center;margin-top:16px;font-size:12px;color:#999;">
+        ※ 인증 시스템은 추후 Firebase로 연결됩니다.
+      </div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("header").innerHTML = SH.renderHeader("");
+    document.getElementById("footer").innerHTML = SH.renderFooter();
+    SH.attachHeaderHandlers();
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      // Placeholder: simulate login
+      SH.setCurrentUser({
+        email,
+        name: email.split("@")[0],
+        joinedAt: new Date().toISOString(),
+      });
+      window.location.href = "profile.html";
+    });
+
+    document.getElementById("googleBtn").addEventListener("click", () => {
+      alert("Google 로그인은 Firebase 연결 후 활성화됩니다.");
+    });
+  </script>
+</body>
+</html>

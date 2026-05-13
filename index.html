@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secondhands — Curated Vintage & Archive Fashion</title>
+  <meta name="description" content="안목 있는 사람을 위한 패션 세컨핸즈. 일본 빈티지, 스트릿 아카이브, 아카이브 럭셔리." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="main">
+    <!-- Hero -->
+    <section class="hero">
+      <h1 class="hero-title">Curated <em>secondhand</em><br />for the discerning eye.</h1>
+      <p class="hero-subtitle">
+        흔히 보이는 브랜드는 빼고, 안목 있는 사람이 찾는 옷만 모았습니다.
+        일본 빈티지, 스트릿 아카이브, 아카이브 럭셔리.
+      </p>
+    </section>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <div class="filter-tabs" id="filterTabs"></div>
+      <div class="filter-sort">
+        <span>Sort by</span>
+        <select id="sortSelect">
+          <option value="featured">Featured</option>
+          <option value="newest">Newest</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Product grid -->
+    <div class="product-grid" id="productGrid"></div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    // Render header & footer
+    document.getElementById("header").innerHTML = SH.renderHeader("shop");
+    document.getElementById("footer").innerHTML = SH.renderFooter();
+    SH.attachHeaderHandlers();
+
+    // Get initial category from URL
+    const initialCategory = SH.getQueryParam("category") || "all";
+    let currentCategory = initialCategory;
+    let currentSort = "featured";
+
+    // Build filter tabs from CATEGORIES
+    const filterTabsEl = document.getElementById("filterTabs");
+    filterTabsEl.innerHTML = SH.CATEGORIES.map(
+      (c) =>
+        `<button class="filter-tab" data-category="${c.key}">${c.label}</button>`
+    ).join("");
+
+    // Highlight active filter tab
+    function updateActiveTab() {
+      document.querySelectorAll(".filter-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.category === currentCategory);
+      });
+    }
+
+    // Sort products
+    function sortProducts(products, sortBy) {
+      const sorted = [...products];
+      if (sortBy === "price-low") sorted.sort((a, b) => a.price - b.price);
+      else if (sortBy === "price-high") sorted.sort((a, b) => b.price - a.price);
+      // 'featured' and 'newest' use default order for demo
+      return sorted;
+    }
+
+    // Render grid
+    function renderGrid() {
+      const filtered = SH.getProductsByCategory(currentCategory);
+      const sorted = sortProducts(filtered, currentSort);
+      const grid = document.getElementById("productGrid");
+      if (sorted.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; padding: 80px 0; text-align: center; color: #999;">상품이 없습니다.</div>`;
+        return;
+      }
+      grid.innerHTML = sorted.map(SH.renderProductCard).join("");
+    }
+
+    // Filter tab events
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        currentCategory = tab.dataset.category;
+        updateActiveTab();
+        renderGrid();
+        // Update URL without reload
+        const url = new URL(window.location);
+        if (currentCategory === "all") url.searchParams.delete("category");
+        else url.searchParams.set("category", currentCategory);
+        window.history.replaceState({}, "", url);
+      });
+    });
+
+    // Sort event
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      currentSort = e.target.value;
+      renderGrid();
+    });
+
+    // Initial render
+    updateActiveTab();
+    renderGrid();
+  </script>
+</body>
+</html>

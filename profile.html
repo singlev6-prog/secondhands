@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Secondhands</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="main">
+    <div class="profile-wrap" id="profileWrap"></div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("header").innerHTML = SH.renderHeader("");
+    document.getElementById("footer").innerHTML = SH.renderFooter();
+    SH.attachHeaderHandlers();
+
+    const user = SH.getCurrentUser();
+    const wrap = document.getElementById("profileWrap");
+
+    if (!user) {
+      wrap.innerHTML = `
+        <div style="padding: 80px 24px; text-align: center;">
+          <h1 style="font-family:'Times New Roman',serif;font-size:28px;margin-bottom:12px;">Login Required</h1>
+          <p style="color:#666;margin-bottom:24px;">프로필을 보려면 로그인해주세요.</p>
+          <a href="login.html" class="btn">Login</a>
+        </div>`;
+    } else {
+      const initial = (user.name || user.email || "U").charAt(0).toUpperCase();
+      const joinedDate = new Date(user.joinedAt).toLocaleDateString("ko-KR");
+
+      wrap.innerHTML = `
+      <div class="profile-header">
+        <div class="profile-avatar">${initial}</div>
+        <div class="profile-info">
+          <h1>${user.name || "User"}</h1>
+          <p>${user.email}</p>
+          <p style="font-size:12px;color:#999;margin-top:4px;">Joined ${joinedDate}</p>
+          <div class="profile-stats">
+            <span><strong>0</strong>Purchases</span>
+            <span><strong>0</strong>Wishlist</span>
+            <span><strong>0</strong>Following</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-tabs">
+        <button class="profile-tab active" data-tab="wishlist">Wishlist</button>
+        <button class="profile-tab" data-tab="orders">Orders</button>
+        <button class="profile-tab" data-tab="settings">Settings</button>
+      </div>
+
+      <div id="tabContent"></div>`;
+
+      const tabContent = document.getElementById("tabContent");
+
+      function renderTab(tab) {
+        if (tab === "wishlist") {
+          tabContent.innerHTML = `
+            <div class="profile-empty">
+              <p style="font-family:'Times New Roman',serif;font-size:20px;color:#666;margin-bottom:8px;">위시리스트가 비어있습니다.</p>
+              <p style="font-size:13px;">마음에 드는 옷을 위시리스트에 추가해보세요.</p>
+              <a href="index.html" class="btn btn-outline btn-sm" style="margin-top:24px;">Browse Shop</a>
+            </div>`;
+        } else if (tab === "orders") {
+          tabContent.innerHTML = `
+            <div class="profile-empty">
+              <p style="font-family:'Times New Roman',serif;font-size:20px;color:#666;margin-bottom:8px;">아직 주문 내역이 없습니다.</p>
+              <p style="font-size:13px;">첫 거래를 시작해보세요.</p>
+            </div>`;
+        } else if (tab === "settings") {
+          tabContent.innerHTML = `
+          <form id="settingsForm" style="max-width:480px;">
+            <div class="form-group">
+              <label class="form-label" for="settingName">Name</label>
+              <input type="text" id="settingName" class="form-input" value="${user.name || ""}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingEmail">Email</label>
+              <input type="email" id="settingEmail" class="form-input" value="${user.email || ""}" disabled style="background:#fafafa;color:#999;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingBio">Bio</label>
+              <textarea id="settingBio" class="form-textarea" placeholder="자신의 패션 취향을 짧게 소개해보세요.">${user.bio || ""}</textarea>
+            </div>
+            <button type="submit" class="btn">Save Changes</button>
+          </form>`;
+
+          document.getElementById("settingsForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const updated = {
+              ...user,
+              name: document.getElementById("settingName").value.trim(),
+              bio: document.getElementById("settingBio").value.trim(),
+            };
+            SH.setCurrentUser(updated);
+            alert("변경사항이 저장되었습니다.");
+            window.location.reload();
+          });
+        }
+      }
+
+      document.querySelectorAll(".profile-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".profile-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          renderTab(tab.dataset.tab);
+        });
+      });
+
+      renderTab("wishlist");
+    }
+  </script>
+</body>
+</html>

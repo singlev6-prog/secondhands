@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Secondhands</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="main">
+    <div class="admin-wrap">
+      <div class="admin-header">
+        <div>
+          <h1 class="admin-title">Admin · Product Manager</h1>
+          <div class="admin-subtitle">상품 정보를 수정하면 메인/상세 페이지에 즉시 반영됩니다.</div>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-outline btn-sm" id="addBtn">+ Add Product</button>
+          <button class="btn btn-outline btn-sm" id="resetBtn">Reset to Default</button>
+          <button class="btn btn-sm" id="saveBtn">Save All Changes</button>
+        </div>
+      </div>
+
+      <div class="admin-status" id="status"></div>
+
+      <div class="admin-list" id="adminList"></div>
+
+      <div class="admin-note">
+        ※ 변경사항은 이 브라우저의 로컬 저장소(localStorage)에 저장됩니다.
+        브라우저 캐시를 지우면 초기값으로 돌아옵니다.
+        실제 데이터베이스 연동은 Firebase 연결 단계에서 진행됩니다.
+      </div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("header").innerHTML = SH.renderHeader("");
+    document.getElementById("footer").innerHTML = SH.renderFooter();
+    SH.attachHeaderHandlers();
+
+    // Working copy of products
+    let products = JSON.parse(JSON.stringify(SH.loadProducts()));
+
+    const listEl = document.getElementById("adminList");
+    const statusEl = document.getElementById("status");
+
+    function showStatus(msg, success = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.add("show");
+      statusEl.classList.toggle("success", success);
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => {
+        statusEl.classList.remove("show");
+      }, 3000);
+    }
+
+    function categoryOptions(selected) {
+      return SH.CATEGORIES
+        .filter((c) => c.key !== "all")
+        .map(
+          (c) =>
+            `<option value="${c.key}" ${c.key === selected ? "selected" : ""}>${c.label}</option>`
+        )
+        .join("");
+    }
+
+    function escapeAttr(s) {
+      return String(s == null ? "" : s).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    }
+
+    function escapeText(s) {
+      return String(s == null ? "" : s).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderCard(p, index) {
+      const thumb = p.images && p.images[0] ? p.images[0] : "";
+      return `
+      <div class="admin-card" data-id="${p.id}">
+        <div class="admin-card-header" data-toggle="${p.id}">
+          <div class="admin-card-summary">
+            <div class="admin-card-thumb">
+              ${thumb ? `<img src="${escapeAttr(thumb)}" alt="" />` : ""}
+            </div>
+            <div class="admin-card-titletext">
+              <strong>${escapeText(p.brand)} — ${escapeText(p.name)}</strong>
+              <span>${SH.categoryLabel(p.category)} · ${SH.formatPrice(p.price || 0)}</span>
+            </div>
+          </div>
+          <span class="admin-card-toggle">Edit</span>
+        </div>
+
+        <div class="admin-card-body">
+          <div class="admin-field">
+            <label>ID</label>
+            <input type="text" data-field="id" value="${escapeAttr(p.id)}" />
+          </div>
+          <div class="admin-field">
+            <label>Brand</label>
+            <input type="text" data-field="brand" value="${escapeAttr(p.brand)}" />
+          </div>
+          <div class="admin-field">
+            <label>Name (Model)</label>
+            <input type="text" data-field="name" value="${escapeAttr(p.name)}" />
+          </div>
+          <div class="admin-field">
+            <label>Category</label>
+            <select data-field="category">${categoryOptions(p.category)}</select>
+          </div>
+          <div class="admin-field">
+            <label>Price (KRW)</label>
+            <input type="number" data-field="price" value="${escapeAttr(p.price)}" />
+          </div>
+          <div class="admin-field">
+            <label>Condition</label>
+            <input type="text" data-field="condition" value="${escapeAttr(p.condition)}" />
+          </div>
+          <div class="admin-field">
+            <label>Size</label>
+            <input type="text" data-field="size" value="${escapeAttr(p.size)}" />
+          </div>
+          <div class="admin-field">
+            <label>Year / Season</label>
+            <input type="text" data-field="year" value="${escapeAttr(p.year)}" />
+          </div>
+          <div class="admin-field">
+            <label>Color</label>
+            <input type="text" data-field="color" value="${escapeAttr(p.color)}" />
+          </div>
+          <div class="admin-field">
+            <label>Seller</label>
+            <input type="text" data-field="seller" value="${escapeAttr(p.seller)}" />
+          </div>
+          <div class="admin-field wide">
+            <label>Images (한 줄에 하나씩, 경로 또는 URL)</label>
+            <textarea data-field="images" rows="3">${escapeText((p.images || []).join("\n"))}</textarea>
+          </div>
+          <div class="admin-field wide">
+            <label>Description</label>
+            <textarea data-field="description" rows="6">${escapeText(p.description)}</textarea>
+          </div>
+        </div>
+
+        <div class="admin-card-footer">
+          <button class="admin-delete" data-delete="${p.id}">Delete this product</button>
+          <span style="font-size:12px;color:#999;">변경 후 상단 'Save All Changes'를 눌러주세요</span>
+        </div>
+      </div>`;
+    }
+
+    function renderAll() {
+      listEl.innerHTML = products.map(renderCard).join("");
+      attachCardHandlers();
+    }
+
+    function attachCardHandlers() {
+      // toggle open/close
+      document.querySelectorAll(".admin-card-header").forEach((h) => {
+        h.addEventListener("click", () => {
+          const card = h.closest(".admin-card");
+          card.classList.toggle("open");
+        });
+      });
+
+      // delete
+      document.querySelectorAll("[data-delete]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delete;
+          if (!confirm("이 상품을 삭제할까요?")) return;
+          products = products.filter((p) => p.id !== id);
+          renderAll();
+          showStatus("삭제됨. 'Save All Changes'를 눌러야 영구 저장됩니다.");
+        });
+      });
+
+      // prevent toggle when clicking inside body
+      document.querySelectorAll(".admin-card-body, .admin-card-footer").forEach((el) => {
+        el.addEventListener("click", (e) => e.stopPropagation());
+      });
+    }
+
+    function collectFromDOM() {
+      const cards = document.querySelectorAll(".admin-card");
+      const collected = [];
+      cards.forEach((card) => {
+        const id = card.dataset.id;
+        const existing = products.find((p) => p.id === id) || {};
+        const obj = { ...existing };
+        card.querySelectorAll("[data-field]").forEach((input) => {
+          const field = input.dataset.field;
+          let value = input.value;
+          if (field === "price") value = Number(value) || 0;
+          if (field === "images")
+            value = value
+              .split("\n")
+              .map((s) => s.trim())
+              .filter(Boolean);
+          obj[field] = value;
+        });
+        collected.push(obj);
+      });
+      return collected;
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const collected = collectFromDOM();
+      // basic validation
+      const ids = collected.map((p) => p.id);
+      const dupe = ids.find((id, i) => ids.indexOf(id) !== i);
+      if (dupe) {
+        showStatus("중복된 ID가 있습니다: " + dupe);
+        return;
+      }
+      const empty = collected.find((p) => !p.id || !p.brand);
+      if (empty) {
+        showStatus("ID와 Brand는 필수입니다.");
+        return;
+      }
+      const ok = SH.saveProducts(collected);
+      if (ok) {
+        products = collected;
+        showStatus("✓ 저장되었습니다. 메인 페이지를 새로고침해 확인하세요.", true);
+      } else {
+        showStatus("저장 실패. 콘솔을 확인해주세요.");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("모든 수정을 취소하고 초기값으로 되돌릴까요?")) return;
+      SH.resetProducts();
+      products = JSON.parse(JSON.stringify(SH.DEFAULT_PRODUCTS));
+      renderAll();
+      showStatus("초기값으로 되돌렸습니다.", true);
+    });
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      const newId = "p" + String(Date.now()).slice(-6);
+      const newProduct = {
+        id: newId,
+        brand: "BRAND",
+        name: "New Product",
+        category: "etc",
+        price: 0,
+        condition: "—",
+        size: "—",
+        year: "—",
+        color: "—",
+        seller: "Curated by Secondhands",
+        description: "",
+        images: [],
+      };
+      // working state first, then re-collect existing edits
+      products = collectFromDOM();
+      products.unshift(newProduct);
+      renderAll();
+      // open the new card
+      const firstCard = document.querySelector(".admin-card");
+      if (firstCard) firstCard.classList.add("open");
+      showStatus("새 상품 추가됨. 정보를 입력한 후 저장하세요.");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
